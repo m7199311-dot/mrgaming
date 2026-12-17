@@ -1,800 +1,782 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title id="pageBrowserTitle">পিকনিক ফান্ড ম্যানেজার</title>
-    <!-- ফন্ট অসম (Font Awesome) আইকন -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Roboto, sans-serif;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Free Fire Real Life - Ghost Cover Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      user-select: none;
+    }
 
-        body {
-            background-color: #050505;
-            color: #ffffff;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 15px;
-        }
+    body {
+      background: radial-gradient(circle at top, #131624 0%, #06070c 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px;
+      gap: 10px;
+      overflow-x: hidden;
+    }
 
-        .card {
-            width: 100%;
-            max-width: 420px;
-            background: #0a0a0c;
-            border-radius: 16px;
-            padding: 20px;
-            border: 2px solid var(--theme-color, #a800ff);
-            box-shadow: 0 0 15px var(--theme-color, #a800ff), inset 0 0 10px rgba(168, 0, 255, 0.3);
-            position: relative;
-            transition: all 0.3s ease;
-        }
+    /* টপ হেডার */
+    #top-header {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(16, 19, 31, 0.92);
+      border: 1.5px solid #2b324d;
+      border-radius: 12px;
+      padding: 7px 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      z-index: 20;
+    }
 
-        .card.rgb-active {
-            animation: rgbGlow 6s linear infinite;
-        }
+    .app-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #00ffcc;
+    }
 
-        @keyframes rgbGlow {
-            0% { border-color: #ff0055; box-shadow: 0 0 18px #ff0055, inset 0 0 10px rgba(255, 0, 85, 0.3); }
-            25% { border-color: #ffee00; box-shadow: 0 0 18px #ffee00, inset 0 0 10px rgba(255, 238, 0, 0.3); }
-            50% { border-color: #00ffd5; box-shadow: 0 0 18px #00ffd5, inset 0 0 10px rgba(0, 255, 213, 0.3); }
-            75% { border-color: #7a00ff; box-shadow: 0 0 18px #7a00ff, inset 0 0 10px rgba(122, 0, 255, 0.3); }
-            100% { border-color: #ff0055; box-shadow: 0 0 18px #ff0055, inset 0 0 10px rgba(255, 0, 85, 0.3); }
-        }
+    .status-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 153, 255, 0.16);
+      border: 1px solid rgba(0, 170, 255, 0.5);
+      color: #38bdf8;
+    }
 
-        .top-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-        }
+    /* প্লে-এরিয়া */
+    #stage-area {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      height: 52vh;
+      min-height: 295px;
+      background: rgba(9, 11, 20, 0.85);
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      overflow: hidden;
+    }
 
-        .app-title {
-            color: #ff007f;
-            font-size: 1.2rem;
-            font-weight: bold;
-            text-shadow: 0 0 8px #ff007f;
-        }
+    #camera-box {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 74%;
+      height: 84%;
+      transform: translate(-50%, -50%);
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2.5px solid #00ffcc;
+      box-shadow: 0 0 22px rgba(0, 255, 204, 0.35);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
 
-        .setting-icon-btn {
-            background: #15151e;
-            border: 1px solid #00ffd5;
-            color: #00ffd5;
-            padding: 6px 12px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 0.9rem;
-            font-weight: bold;
-        }
+    video, canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
 
-        .grand-total {
-            background: #15151e;
-            border: 1px solid #00ffd5;
-            padding: 12px;
-            border-radius: 10px;
-            text-align: center;
-            margin-bottom: 20px;
-            color: #ffee00;
-            font-size: 1.1rem;
-            font-weight: bold;
-            box-shadow: 0 0 8px rgba(0, 255, 213, 0.2);
-        }
+    #cam-tint {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0.16;
+      transition: background 0.15s;
+      z-index: 4;
+    }
 
-        .btn-add-member {
-            width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 10px;
-            background: linear-gradient(90deg, #ff0055, #00ffd5);
-            color: #000;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            box-shadow: 0 0 10px rgba(255, 0, 85, 0.5);
-            margin-bottom: 20px;
-        }
+    /* ক্যামেরার ভেতরে উপরে: মেইন এন্ট্রেন্স */
+    #main-entrance-hud {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(5, 7, 14, 0.88);
+      border: 1.5px solid #00ffcc;
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+      padding: 3px 11px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      color: #00ffcc;
+      z-index: 9;
+      white-space: nowrap;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+    }
 
-        .member-list {
-            list-style: none;
-            max-height: 280px;
-            overflow-y: auto;
-            margin-bottom: 15px;
-        }
+    /* ক্যামেরার ভেতরে ডান সাইডে: লাইভ মানুষ ও কভার/গোস্ট কাউন্টার */
+    #side-counter-hud {
+      position: absolute;
+      top: 34px;
+      right: 6px;
+      background: rgba(5, 7, 14, 0.82);
+      border-left: 2.5px solid #00ffcc;
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.45;
+      color: #ffffff;
+      z-index: 9;
+      text-align: left;
+      pointer-events: none;
+    }
 
-        .member-card {
-            background: #111118;
-            border: 1.5px solid #8a2be2;
-            border-radius: 10px;
-            padding: 12px 15px;
-            margin-bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-            transition: 0.2s;
-        }
+    #side-counter-hud .man-line {
+      color: #00ffcc;
+    }
 
-        .member-card:hover {
-            border-color: #00ffd5;
-            box-shadow: 0 0 8px #00ffd5;
-        }
+    #side-counter-hud .ghost-line {
+      color: #38bdf8;
+    }
 
-        .member-info-name {
-            color: #00ffd5;
-            font-size: 1.05rem;
-            font-weight: bold;
-        }
+    /* ক্যামেরার ভেতরে নিচে: FREE FIRE REAL LIFE ব্যাজ */
+    #cam-bottom-ff {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%) skewX(-8deg);
+      font-weight: 900;
+      font-style: italic;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #ff9900, #ff3300);
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+      border: 1px solid #ffd24d;
+      box-shadow: 0 0 12px rgba(255, 120, 0, 0.5);
+      z-index: 9;
+      white-space: nowrap;
+      pointer-events: none;
+    }
 
-        .member-info-total {
-            color: #ffee00;
-            font-weight: bold;
-        }
+    #loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 84%;
+      background: rgba(0, 0, 0, 0.9);
+      border: 1px solid #00ffcc;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      font-size: 12px;
+      z-index: 15;
+    }
 
-        /* সোশ্যাল মিডিয়া ফুটার আইকন */
-        .social-footer {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px solid #222;
-        }
+    /* নিচের কন্ট্রোল প্যানেল */
+    #pro-panel {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(15, 18, 30, 0.95);
+      border: 1.5px solid #28304a;
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
 
-        .social-icon {
-            width: 38px;
-            height: 38px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            font-size: 1.1rem;
-            text-decoration: none;
-            transition: 0.3s;
-            box-shadow: 0 0 8px rgba(0,0,0,0.5);
-        }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #9aa5c4;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
 
-        .social-icon.facebook { background: #1877f2; }
-        .social-icon.youtube { background: #ff0000; }
-        .social-icon.tiktok { background: #000000; border: 1px solid #ff0055; }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-        .social-icon:hover {
-            transform: scale(1.1);
-        }
+    input[type="range"] {
+      flex: 1;
+      accent-color: #00aaff;
+      cursor: pointer;
+    }
 
-        .back-btn {
-            background: transparent;
-            border: 1px solid #ff0055;
-            color: #ff0055;
-            padding: 6px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
-            margin-bottom: 15px;
-        }
+    .pos-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
 
-        .member-header-box {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 5px;
-        }
+    .pos-btn {
+      background: #1a2035;
+      color: #dce3f7;
+      border: 1px solid #313b5e;
+      border-radius: 7px;
+      padding: 6px 4px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
 
-        .member-header {
-            color: #00ffd5;
-            font-size: 1.2rem;
-        }
+    .pos-btn:active {
+      background: #00ffcc;
+      color: #05070c;
+    }
 
-        .edit-name-btn {
-            background: #15151e;
-            border: 1px solid #ffee00;
-            color: #ffee00;
-            padding: 4px 8px;
-            font-size: 0.75rem;
-            border-radius: 5px;
-            cursor: pointer;
-        }
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
 
-        .member-subtotal {
-            text-align: center;
-            color: #ffee00;
-            margin-bottom: 15px;
-            font-size: 1rem;
-        }
+    .color-card {
+      background: #141828;
+      border: 1px solid #262e49;
+      border-radius: 8px;
+      padding: 5px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      color: #c5cde3;
+    }
 
-        .input-group {
-            margin-bottom: 12px;
-        }
+    input[type="color"] {
+      width: 100%;
+      height: 22px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
 
-        .input-label {
-            display: block;
-            font-size: 0.85rem;
-            margin-bottom: 4px;
-            color: #00ffd5;
-        }
+    .action-row {
+      display: flex;
+      gap: 6px;
+    }
 
-        .input-field {
-            width: 100%;
-            padding: 10px;
-            background: #000;
-            border: 1.5px solid #8a2be2;
-            border-radius: 8px;
-            color: #fff;
-            outline: none;
-        }
+    .action-btn {
+      flex: 1;
+      background: #1a2035;
+      color: #00ffcc;
+      border: 1.5px solid #00ffcc;
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
 
-        .save-money-btn {
-            width: 100%;
-            padding: 10px;
-            background: #00ffd5;
-            color: #000;
-            border: none;
-            border-radius: 8px;
-            font-weight: bold;
-            cursor: pointer;
-            margin-top: 5px;
-            margin-bottom: 15px;
-        }
-
-        .history-item {
-            background: #15151e;
-            border-left: 3px solid #ff007f;
-            padding: 8px 12px;
-            border-radius: 6px;
-            margin-bottom: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .history-date {
-            font-size: 0.75rem;
-            color: #888;
-        }
-
-        .delete-history-btn {
-            background: rgba(255, 0, 85, 0.2);
-            border: 1px solid #ff0055;
-            color: #ff0055;
-            padding: 4px 8px;
-            font-size: 0.75rem;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-        .delete-history-btn:hover {
-            background: #ff0055;
-            color: #fff;
-        }
-
-        .setting-box {
-            background: #111118;
-            padding: 15px;
-            border-radius: 10px;
-            border: 1px solid #333;
-            margin-bottom: 15px;
-        }
-
-        .setting-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-
-        .color-options {
-            display: flex;
-            gap: 10px;
-        }
-
-        .color-dot {
-            width: 25px;
-            height: 25px;
-            border-radius: 50%;
-            cursor: pointer;
-            border: 2px solid #fff;
-        }
-
-        .setting-member-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #0a0a0c;
-            padding: 8px 10px;
-            border-radius: 6px;
-            margin-bottom: 6px;
-            border: 1px solid #444;
-        }
-
-        .view { display: none; }
-        .view.active { display: block; }
-    </style>
+    .action-btn.rgb-on {
+      background: linear-gradient(90deg, #ff004c, #00ff88, #00a2ff);
+      color: #ffffff;
+      border-color: #ffffff;
+      text-shadow: 0 1px 3px #000;
+    }
+  </style>
 </head>
 <body>
 
-<div class="card" id="mainCard">
-    <div class="top-bar">
-        <div class="app-title" id="displayAppTitle">🌸 পিকনিক ফান্ডের হিসাব 🌸</div>
-        <button class="setting-icon-btn" onclick="showPage('settingsPage')">⚙ সেটিং</button>
+  <!-- টপ হেডার -->
+  <div id="top-header">
+    <div class="app-title">PRO HUD CAMERA</div>
+    <div class="status-pill">COVER BLUE PREDICTION</div>
+  </div>
+
+  <!-- মাঝখানের প্লে-এরিয়া -->
+  <div id="stage-area">
+    <div id="camera-box">
+      <div id="main-entrance-hud">MAIN ENTRANCE • <span id="entrancePeople">0</span> জন</div>
+
+      <div id="side-counter-hud">
+        <div class="man-line">মানুষ: <span id="pCount">0</span></div>
+        <div class="ghost-line">কভারে: <span id="gCount">0</span></div>
+      </div>
+
+      <div id="cam-bottom-ff">FREE FIRE REAL LIFE</div>
+
+      <div id="cam-tint"></div>
+      <div id="loading">AI মডেল লোড হচ্ছে...<br><small>কভার ব্লু ট্র্যাকিং রেডি হচ্ছে</small></div>
+      <video id="webcam" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+    </div>
+  </div>
+
+  <!-- নিচের কন্ট্রোল প্যানেল -->
+  <div id="pro-panel">
+    <!-- ক্যামেরা সাইজ -->
+    <div>
+      <div class="section-title">
+        <span>ক্যামেরা সাইজ</span>
+        <span id="sizeVal">74%</span>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="sizeSlider" min="35" max="100" value="74" oninput="updateSize(this.value)">
+      </div>
     </div>
 
-    <!-- হোম পেজ -->
-    <div id="homePage" class="view active">
-        <div class="grand-total" id="grandTotalDisplay">সর্বমোট জমা: ৳ ০</div>
-        <button class="btn-add-member" onclick="addNewMember()">➕ নতুন সদস্য যোগ করুন</button>
-        
-        <ul class="member-list" id="memberList"></ul>
-
-        <div class="social-footer">
-            <a href="#" id="fbLink" target="_blank" class="social-icon facebook" title="Facebook"><i class="fab fa-facebook-f"></i></a>
-            <a href="#" id="ytLink" target="_blank" class="social-icon youtube" title="YouTube"><i class="fab fa-youtube"></i></a>
-            <a href="#" id="ttLink" target="_blank" class="social-icon tiktok" title="TikTok"><i class="fab fa-tiktok"></i></a>
-        </div>
+    <!-- কভার গোস্ট টাইমার (কত সেকেন্ড নীল বডি থাকবে) -->
+    <div>
+      <div class="section-title">
+        <span>কভার ব্লু বডি থাকার সময়</span>
+        <span id="ghostTimeVal">4.5s</span>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="ghostTimeSlider" min="1.5" max="10" step="0.5" value="4.5" oninput="updateGhostTime(this.value)">
+      </div>
     </div>
 
-    <!-- সদস্যের বিস্তারিত পেজ -->
-    <div id="detailPage" class="view">
-        <button class="back-btn" onclick="showPage('homePage')">⬅ পেছনে যান</button>
-        
-        <div class="member-header-box">
-            <div class="member-header" id="currentMemberName">সদস্যের নাম</div>
-            <button class="edit-name-btn" onclick="editMemberName()">✏ নাম এডিট</button>
-        </div>
-        <div class="member-subtotal" id="currentMemberTotal">মোট জমা: ৳ ০</div>
-
-        <div style="background: #111118; padding: 12px; border-radius: 10px; margin-bottom: 15px; border: 1px solid #333;">
-            <div class="input-group">
-                <label class="input-label">💰 নতুন টাকা যোগ করুন:</label>
-                <input type="number" id="newAmountInput" class="input-field" placeholder="টাকার পরিমাণ লিখুন">
-            </div>
-            <button class="save-money-btn" onclick="addMoneyToMember()">[ 💾 টাকা জমা করুন ]</button>
-        </div>
-
-        <h4 style="color: #00ffd5; margin-bottom: 10px; font-size: 0.95rem;">📋 জমার ইতিহাস (History):</h4>
-        <div id="memberHistoryList" style="max-height: 200px; overflow-y: auto;"></div>
+    <!-- ৪ দিক ও হাই/লো পজিশন কন্ট্রোল -->
+    <div>
+      <div class="section-title">
+        <span>পজিশন কন্ট্রোল (৪ দিক / হাই-লো)</span>
+        <span id="posLabel">CENTER</span>
+      </div>
+      <div class="pos-grid">
+        <button class="pos-btn" onclick="setPosition('top')">⬆ হাই/ওপর</button>
+        <button class="pos-btn" onclick="setPosition('bottom')">⬇ লো/নিচ</button>
+        <button class="pos-btn" onclick="setPosition('left')">⬅ বাম</button>
+        <button class="pos-btn" onclick="setPosition('right')">➡ ডান</button>
+        <button class="pos-btn" onclick="setPosition('center')">◎ সেন্টার</button>
+      </div>
     </div>
 
-    <!-- সেটিংস পেজ -->
-    <div id="settingsPage" class="view">
-        <button class="back-btn" onclick="showPage('homePage')">⬅ পেছনে যান</button>
-        <h3 style="color: #00ffd5; margin-bottom: 15px;">⚙ অ্যাপ সেটিংস</h3>
-
-        <!-- সোশ্যাল মিডিয়া লিংক আপডেট বক্স -->
-        <div class="setting-box">
-            <h4 style="color: #00ffd5; margin-bottom: 10px; font-size: 0.95rem;">🌐 সোশ্যাল মিডিয়া লিংক সেটআপ</h4>
-            
-            <div class="input-group">
-                <label class="input-label">Facebook লিংক:</label>
-                <input type="text" id="settingFbInput" class="input-field" placeholder="https://facebook.com/...">
-            </div>
-
-            <div class="input-group">
-                <label class="input-label">YouTube লিংক:</label>
-                <input type="text" id="settingYtInput" class="input-field" placeholder="https://youtube.com/...">
-            </div>
-
-            <div class="input-group">
-                <label class="input-label">TikTok লিংক:</label>
-                <input type="text" id="settingTtInput" class="input-field" placeholder="https://tiktok.com/...">
-            </div>
-
-            <button class="save-money-btn" onclick="updateSocialLinks()" style="margin-bottom:0;">[ 💾 লিংক আপডেট করুন ]</button>
-        </div>
-
-        <!-- সদস্য ম্যানেজমেন্ট / ডিলিট বক্স -->
-        <div class="setting-box">
-            <h4 style="color: #ff007f; margin-bottom: 10px; font-size: 0.95rem;">👤 সদস্য ডিলিট করুন</h4>
-            <div id="settingsMemberList" style="max-height: 130px; overflow-y: auto; margin-top: 8px;"></div>
-        </div>
-
-        <!-- অ্যাপের নাম পরিবর্তন বক্স -->
-        <div class="setting-box">
-            <h4 style="color: #00ffd5; margin-bottom: 10px; font-size: 0.95rem;">✏ অ্যাপের নাম পরিবর্তন</h4>
-            <div class="input-group">
-                <label class="input-label">নতুন নাম লিখুন:</label>
-                <input type="text" id="customTitleInput" class="input-field" placeholder="যেমন: পিকনিক ফান্ড ২০২৬">
-            </div>
-            <button class="save-money-btn" onclick="updateAppTitle()" style="margin-bottom:0;">[ 💾 নাম আপডেট করুন ]</button>
-        </div>
-
-        <!-- পাসওয়ার্ড পরিবর্তনের বক্স -->
-        <div class="setting-box">
-            <h4 style="color: #ff007f; margin-bottom: 10px; font-size: 0.95rem;">🔒 পাসওয়ার্ড পরিবর্তন</h4>
-            <div class="input-group">
-                <label class="input-label">বর্তমান পাসওয়ার্ড:</label>
-                <input type="password" id="oldPassInput" class="input-field" placeholder="পুরাতন পাসওয়ার্ড">
-            </div>
-            <div class="input-group">
-                <label class="input-label">নতুন পাসওয়ার্ড:</label>
-                <input type="password" id="newPassInput" class="input-field" placeholder="নতুন পাসওয়ার্ড">
-            </div>
-            <button class="save-money-btn" onclick="changePassword()" style="margin-bottom:0;">[ 🔑 পাসওয়ার্ড আপডেট ]</button>
-        </div>
-
-        <!-- থিম ও RGB লাইটিং বক্স -->
-        <div class="setting-box">
-            <div class="setting-row">
-                <span style="font-size: 0.9rem; color: #00ffd5;">🌈 RGB নিওন লাইট:</span>
-                <input type="checkbox" id="rgbToggle" onchange="toggleRGB(this.checked)" style="width: 20px; height: 20px; cursor: pointer;">
-            </div>
-
-            <div class="setting-row" style="margin-top: 15px; margin-bottom: 0;">
-                <span style="font-size: 0.9rem; color: #00ffd5;">🎨 বর্ডার কালার:</span>
-                <div class="color-options">
-                    <div class="color-dot" style="background: #a800ff;" onclick="setThemeColor('#a800ff')"></div>
-                    <div class="color-dot" style="background: #00ffd5;" onclick="setThemeColor('#00ffd5')"></div>
-                    <div class="color-dot" style="background: #ff007f;" onclick="setThemeColor('#ff007f')"></div>
-                    <div class="color-dot" style="background: #ffee00;" onclick="setThemeColor('#ffee00')"></div>
-                </div>
-            </div>
-        </div>
+    <!-- কালার কাস্টমাইজেশন -->
+    <div class="color-grid">
+      <div class="color-card">
+        <label for="boxColor">বক্স</label>
+        <input type="color" id="boxColor" value="#ffffff">
+      </div>
+      <div class="color-card">
+        <label for="lineColor">রশি</label>
+        <input type="color" id="lineColor" value="#00ffcc">
+      </div>
+      <div class="color-card">
+        <label for="textColor">টেক্সট</label>
+        <input type="color" id="textColor" value="#ffcc00">
+      </div>
+      <div class="color-card">
+        <label for="camColor">ক্যামেরা</label>
+        <input type="color" id="camColor" value="#00aaff" oninput="updateCamTint()">
+      </div>
     </div>
-</div>
 
-<script>
-    // ডিফল্ট ডেটা (যদি ব্রাউজারে আগে থেকে কিছু না থাকে)
-    const DEFAULT_DATA = {
-        appTitle: "🌸 পিকনিক ফান্ডের হিসাব 🌸",
-        appPass: "1234",
-        rgbActive: false,
-        themeColor: "#a800ff",
-        fbLink: "https://facebook.com",
-        ytLink: "https://youtube.com",
-        ttLink: "https://tiktok.com",
-        members: [
-            {
-                id: 1,
-                name: "Md Musa Khan",
-                history: [
-                    { id: 101, amount: 500, dateTime: "১ জুন ২০২৬ | ১০:০০ AM" }
-                ]
-            }
-        ]
-    };
+    <!-- মোড বাটন -->
+    <div class="action-row">
+      <button class="action-btn" id="rgbBtn" onclick="toggleRGB()">🌈 RGB সিস্টেম: OFF</button>
+      <button class="action-btn" onclick="switchCamera()">🔄 ক্যামেরা</button>
+    </div>
+  </div>
 
-    // ডেটা লোড করার ফাংশন
-    function getAppData() {
-        let saved = localStorage.getItem('picnic_app_database_v5');
-        if (!saved) {
-            localStorage.setItem('picnic_app_database_v5', JSON.stringify(DEFAULT_DATA));
-            return DEFAULT_DATA;
-        }
-        return JSON.parse(saved);
+  <script>
+    const video = document.getElementById('webcam');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const cameraBox = document.getElementById('camera-box');
+    const camTint = document.getElementById('cam-tint');
+    const mainEntranceHud = document.getElementById('main-entrance-hud');
+    const sideCounterHud = document.getElementById('side-counter-hud');
+    const loadingDiv = document.getElementById('loading');
+
+    const entrancePeopleEl = document.getElementById('entrancePeople');
+    const pCountEl = document.getElementById('pCount');
+    const gCountEl = document.getElementById('gCount');
+    const sizeValEl = document.getElementById('sizeVal');
+    const ghostTimeValEl = document.getElementById('ghostTimeVal');
+    const posLabelEl = document.getElementById('posLabel');
+
+    const boxColorInput = document.getElementById('boxColor');
+    const lineColorInput = document.getElementById('lineColor');
+    const textColorInput = document.getElementById('textColor');
+    const camColorInput = document.getElementById('camColor');
+    const rgbBtn = document.getElementById('rgbBtn');
+
+    let model = null;
+    let stream = null;
+    let currentFacingMode = 'environment';
+    let isRGB = false;
+    let hue = 0;
+
+    let camSizePercent = 74;
+    let posXPercent = 50;
+    let posYPercent = 50;
+    let ghostDurationMs = 4500; // কভারে যাওয়ার পর যত মিলিসেকেন্ড ব্লু বডি থাকবে
+
+    // ট্র্যাকার লিস্ট (প্রত্যেক মানুষের পজিশন, গতি ও কভার স্ট্যাটাস মনে রাখার জন্য)
+    let trackers = [];
+    let nextTrackId = 1;
+    let lastFrameTime = performance.now();
+
+    function applyBoxTransform() {
+      cameraBox.style.width = `${camSizePercent}%`;
+      cameraBox.style.height = `${Math.min(96, Math.round(camSizePercent * 1.12))}%`;
+      cameraBox.style.left = `${posXPercent}%`;
+      cameraBox.style.top = `${posYPercent}%`;
+      cameraBox.style.transform = 'translate(-50%, -50%)';
     }
 
-    // ডেটা স্বয়ংক্রিয়ভাবে ব্রাউজারে সেভ বা আপডেট করার ফাংশন
-    function saveAppData(data) {
-        localStorage.setItem('picnic_app_database_v5', JSON.stringify(data));
+    function updateSize(val) {
+      camSizePercent = Number(val);
+      sizeValEl.innerText = `${camSizePercent}%`;
+      applyBoxTransform();
     }
 
-    let activeMemberId = null;
-
-    document.addEventListener("DOMContentLoaded", () => {
-        loadSettings();
-        renderMemberList();
-    });
-
-    function showPage(pageId) {
-        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-        document.getElementById(pageId).classList.add('active');
-        if(pageId === 'homePage') {
-            renderMemberList();
-        } else if(pageId === 'settingsPage') {
-            renderSettingsMemberList();
-            loadSettingsInputValues();
-        }
+    function updateGhostTime(val) {
+      ghostDurationMs = Number(val) * 1000;
+      ghostTimeValEl.innerText = `${Number(val).toFixed(1)}s`;
     }
 
-    async function authenticateUser() {
-        let appData = getAppData();
-        let currentPass = appData.appPass || "1234";
-
-        const inputPass = prompt("সিকিউরিটি পাসওয়ার্ড দিন (ডিফল্ট: 1234):");
-        if (inputPass === currentPass) {
-            return true;
-        } else {
-            if(inputPass !== null) alert("ভুল পাসওয়ার্ড!");
-            return false;
-        }
+    function setPosition(dir) {
+      if (dir === 'top') {
+        posYPercent = 24;
+        posLabelEl.innerText = 'HIGH / TOP';
+      } else if (dir === 'bottom') {
+        posYPercent = 76;
+        posLabelEl.innerText = 'LOW / BOTTOM';
+      } else if (dir === 'left') {
+        posXPercent = 28;
+        posLabelEl.innerText = 'LEFT';
+      } else if (dir === 'right') {
+        posXPercent = 72;
+        posLabelEl.innerText = 'RIGHT';
+      } else {
+        posXPercent = 50;
+        posYPercent = 50;
+        posLabelEl.innerText = 'CENTER';
+      }
+      applyBoxTransform();
     }
 
-    function changePassword() {
-        let appData = getAppData();
-        const oldP = document.getElementById('oldPassInput').value;
-        const newP = document.getElementById('newPassInput').value.trim();
-
-        if (oldP !== appData.appPass) {
-            alert("বর্তমান পাসওয়ার্ডটি ভুল হয়েছে!");
-            return;
-        }
-
-        if (!newP) {
-            alert("নতুন পাসওয়ার্ডটি ফাঁকা রাখা যাবে না!");
-            return;
-        }
-
-        appData.appPass = newP;
-        saveAppData(appData);
-
-        document.getElementById('oldPassInput').value = '';
-        document.getElementById('newPassInput').value = '';
-        alert("পাসওয়ার্ড সফলভাবে পরিবর্তন ও আপডেট করা হয়েছে!");
-        showPage('homePage');
+    function updateCamTint() {
+      if (!isRGB) {
+        camTint.style.background = camColorInput.value;
+      }
     }
 
-    function updateAppTitle() {
-        let appData = getAppData();
-        const titleInput = document.getElementById('customTitleInput').value.trim();
-        if (!titleInput) {
-            alert("নাম ফাঁকা রাখা যাবে না!");
-            return;
-        }
-        appData.appTitle = titleInput;
-        saveAppData(appData);
-
-        document.getElementById('displayAppTitle').innerText = titleInput;
-        document.getElementById('pageBrowserTitle').innerText = titleInput;
-        document.getElementById('customTitleInput').value = '';
-        alert("অ্যাপের নাম সফলভাবে আপডেট করা হয়েছে!");
-        showPage('homePage');
+    function toggleRGB() {
+      isRGB = !isRGB;
+      rgbBtn.innerText = isRGB ? "🌈 RGB সিস্টেম: ON" : "🌈 RGB সিস্টেম: OFF";
+      rgbBtn.classList.toggle('rgb-on', isRGB);
+      if (!isRGB) {
+        updateCamTint();
+      }
     }
 
-    function updateSocialLinks() {
-        let appData = getAppData();
-        appData.fbLink = document.getElementById('settingFbInput').value.trim();
-        appData.ytLink = document.getElementById('settingYtInput').value.trim();
-        appData.ttLink = document.getElementById('settingTtInput').value.trim();
-        saveAppData(appData);
-
-        applySocialLinks();
-        alert("সোশ্যাল মিডিয়া লিংকগুলো সফলভাবে আপডেট করা হয়েছে!");
-        showPage('homePage');
-    }
-
-    function applySocialLinks() {
-        let appData = getAppData();
-        document.getElementById('fbLink').href = appData.fbLink || '#';
-        document.getElementById('ytLink').href = appData.ytLink || '#';
-        document.getElementById('ttLink').href = appData.ttLink || '#';
-    }
-
-    function loadSettingsInputValues() {
-        let appData = getAppData();
-        document.getElementById('settingFbInput').value = appData.fbLink || '';
-        document.getElementById('settingYtInput').value = appData.ytLink || '';
-        document.getElementById('settingTtInput').value = appData.ttLink || '';
-    }
-
-    async function addNewMember() {
-        const authenticated = await authenticateUser();
-        if (!authenticated) return;
-
-        const name = prompt("নতুন সদস্যের নাম লিখুন:");
-        if (!name || name.trim() === "") return;
-
-        let appData = getAppData();
-        const newMember = {
-            id: Date.now(),
-            name: name.trim(),
-            history: []
+    async function startCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: currentFacingMode },
+          audio: false
+        });
+        video.srcObject = stream;
+        video.onloadedmetadata = () => {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          lastFrameTime = performance.now();
+          detectFrame();
         };
-
-        appData.members.push(newMember);
-        saveAppData(appData);
-        renderMemberList();
-        alert("সফলভাবে নতুন সদস্য যোগ করা হয়েছে!");
+      } catch (err) {
+        loadingDiv.innerHTML = "ক্যামেরা ওপেন করা যায়নি!<br><small>HTTPS লিংক ও ক্যামেরা পারমিশন দিন।</small>";
+      }
     }
 
-    function renderSettingsMemberList() {
-        const settingsListEl = document.getElementById('settingsMemberList');
-        let appData = getAppData();
+    function switchCamera() {
+      currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+      trackers = [];
+      startCamera();
+    }
 
-        settingsListEl.innerHTML = '';
+    async function loadModel() {
+      model = await cocoSsd.load();
+      loadingDiv.style.display = 'none';
+      applyBoxTransform();
+      updateCamTint();
+      startCamera();
+    }
 
-        if (appData.members.length === 0) {
-            settingsListEl.innerHTML = '<div style="text-align:center; color:#888; font-size:0.85rem;">কোনো সদস্য নেই।</div>';
-            return;
-        }
+    function estimateDistance(boxHeight, canvasHeight) {
+      const ratio = Math.max(0.04, boxHeight / canvasHeight);
+      const dist = (1.7 * 0.78) / ratio;
+      return dist > 25 ? "25+" : dist.toFixed(1);
+    }
 
-        appData.members.forEach(member => {
-            const div = document.createElement('div');
-            div.className = 'setting-member-item';
-            div.innerHTML = `
-                <span style="color: #00ffd5; font-size: 0.9rem;">👤 ${member.name}</span>
-                <button class="delete-history-btn" onclick="deleteMemberFromSettings(${member.id})">❌ ডিলিট</button>
-            `;
-            settingsListEl.appendChild(div);
+    // কভারে থাকা মানুষের নীল (Blue Chams / Wallhack) হিউম্যান সিলুয়েট আঁকার ফাংশন
+    function drawBlueHumanSilhouette(ctx, x, y, w, h, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const cx = x + w / 2;
+
+      const headRadius = Math.min(w, h) * 0.14;
+      const headY = y + headRadius * 1.15;
+      const torsoTop = headY + headRadius * 0.9;
+      const torsoBottom = y + h * 0.62;
+      const torsoW = w * 0.42;
+
+      // নীল নিয়ন গ্লো
+      ctx.fillStyle = "rgba(0, 165, 255, 0.42)";
+      ctx.strokeStyle = "rgba(56, 224, 255, 0.95)";
+      ctx.shadowColor = "#0099ff";
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2;
+
+      // মাথা
+      ctx.beginPath();
+      ctx.arc(cx, headY, headRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // বুক / ধড়
+      ctx.beginPath();
+      ctx.roundRect(cx - torsoW / 2, torsoTop, torsoW, torsoBottom - torsoTop, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // হাত (বাম ও ডান)
+      const armW = torsoW * 0.3;
+      const armH = (torsoBottom - torsoTop) * 0.95;
+      ctx.beginPath();
+      ctx.roundRect(cx - torsoW / 2 - armW - 3, torsoTop + 3, armW, armH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(cx + torsoW / 2 + 3, torsoTop + 3, armW, armH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // পা (বাম ও ডান)
+      const legW = torsoW * 0.38;
+      const legH = y + h - torsoBottom;
+      ctx.beginPath();
+      ctx.roundRect(cx - torsoW / 2 + 2, torsoBottom + 2, legW, legH - 2, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(cx + torsoW / 2 - legW - 2, torsoBottom + 2, legW, legH - 2, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // ড্যাশড কভার বক্স
+      ctx.shadowBlur = 8;
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = "rgba(0, 200, 255, 0.9)";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x, y, w, h);
+      ctx.setLineDash([]);
+
+      ctx.restore();
+    }
+
+    async function detectFrame() {
+      if (!model) return;
+
+      const now = performance.now();
+      const dt = Math.min(0.12, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      const predictions = await model.detect(video);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // শুধুমাত্র মানুষ ('person') ডিটেক্ট করা হচ্ছে — বাইক রিমুভ করা হয়েছে
+      const detections = predictions.filter(p => p.class === 'person' && p.score > 0.44);
+
+      // আগের সব ট্র্যাকারকে প্রাথমিকভাবে un-matched ধরা
+      trackers.forEach(t => { t.matched = false; });
+
+      // নতুন ডিটেকশনের সাথে আগের ট্র্যাকার ম্যাচ করা
+      detections.forEach(det => {
+        const [x, y, w, h] = det.bbox;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+
+        let bestMatch = null;
+        let minDist = Math.max(canvas.width, canvas.height) * 0.25;
+
+        trackers.forEach(t => {
+          if (t.matched) return;
+          const dist = Math.hypot(t.cx - cx, t.cy - cy);
+          if (dist < minDist) {
+            minDist = dist;
+            bestMatch = t;
+          }
         });
-    }
 
-    async function deleteMemberFromSettings(memberId) {
-        const authenticated = await authenticateUser();
-        if (!authenticated) return;
-
-        if (!confirm("আপনি কি নিশ্চিতভাবে এই সদস্যকে তালিকা থেকে মুছে ফেলতে চান?")) return;
-
-        let appData = getAppData();
-        appData.members = appData.members.filter(m => m.id !== memberId);
-        saveAppData(appData);
-
-        renderSettingsMemberList();
-        renderMemberList();
-        alert("সদস্য সফলভাবে মুছে ফেলা হয়েছে!");
-    }
-
-    async function editMemberName() {
-        const authenticated = await authenticateUser();
-        if (!authenticated) return;
-
-        let appData = getAppData();
-        const member = appData.members.find(m => m.id === activeMemberId);
-        if (!member) return;
-
-        const newName = prompt("সদস্যের নতুন নাম লিখুন:", member.name);
-        if (!newName || newName.trim() === "") return;
-
-        member.name = newName.trim();
-        saveAppData(appData);
-        renderMemberDetail();
-        alert("সদস্যের নাম সফলভাবে আপডেট করা হয়েছে!");
-    }
-
-    function renderMemberList() {
-        const listEl = document.getElementById('memberList');
-        const grandTotalEl = document.getElementById('grandTotalDisplay');
-        let appData = getAppData();
-
-        listEl.innerHTML = '';
-        let grandTotal = 0;
-
-        if (appData.members.length === 0) {
-            listEl.innerHTML = '<li style="text-align:center; color:#888; margin-top:20px;">কোনো সদস্য যোগ করা হয়নি।</li>';
-            grandTotalEl.innerText = 'সর্বমোট জমা: ৳ ০';
-            return;
-        }
-
-        appData.members.forEach(member => {
-            const memberTotal = member.history.reduce((sum, item) => sum + item.amount, 0);
-            grandTotal += memberTotal;
-
-            const li = document.createElement('li');
-            li.className = 'member-card';
-            li.onclick = () => {
-                activeMemberId = member.id;
-                showPage('detailPage');
-                renderMemberDetail();
-            };
-            li.innerHTML = `
-                <span class="member-info-name">👤 ${member.name}</span>
-                <span class="member-info-total">৳ ${memberTotal}</span>
-            `;
-            listEl.appendChild(li);
-        });
-
-        grandTotalEl.innerText = `সর্বমোট জমা: ৳ ${grandTotal}`;
-    }
-
-    function renderMemberDetail() {
-        let appData = getAppData();
-        const member = appData.members.find(m => m.id === activeMemberId);
-
-        if (!member) return;
-
-        document.getElementById('currentMemberName').innerText = `👤 ${member.name}`;
-        
-        const total = member.history.reduce((sum, item) => sum + item.amount, 0);
-        document.getElementById('currentMemberTotal').innerText = `মোট জমা: ৳ ${total}`;
-
-        const historyListEl = document.getElementById('memberHistoryList');
-        historyListEl.innerHTML = '';
-
-        if (member.history.length === 0) {
-            historyListEl.innerHTML = '<div style="text-align:center; color:#777;">এখনো কোনো টাকা জমা করা হয়নি।</div>';
-            return;
-        }
-
-        member.history.slice().reverse().forEach((item) => {
-            const div = document.createElement('div');
-            div.className = 'history-item';
-            div.innerHTML = `
-                <div>
-                    <div style="color: #fff; font-weight: bold; font-size: 0.9rem;">+ ৳ ${item.amount}</div>
-                    <div class="history-date">📅 ${item.dateTime}</div>
-                </div>
-                <button class="delete-history-btn" onclick="deleteHistoryEntry(${item.id})">❌ ডিলিট</button>
-            `;
-            historyListEl.appendChild(div);
-        });
-    }
-
-    async function deleteHistoryEntry(historyId) {
-        const authenticated = await authenticateUser();
-        if (!authenticated) return;
-
-        if (!confirm("আপনি কি নিশ্চিতভাবে এই হিস্ট্রি এন্ট্রিটি মুছে ফেলতে চান?")) return;
-
-        let appData = getAppData();
-        const member = appData.members.find(m => m.id === activeMemberId);
-
-        if (member) {
-            member.history = member.history.filter(item => item.id !== historyId);
-            saveAppData(appData);
-            renderMemberDetail();
-            alert("হিস্ট্রি এন্ট্রি সফলভাবে মুছে ফেলা হয়েছে!");
-        }
-    }
-
-    function addMoneyToMember() {
-        const amountInput = document.getElementById('newAmountInput');
-        const amount = parseFloat(amountInput.value);
-
-        if (isNaN(amount) || amount <= 0) {
-            alert("সঠিক টাকার পরিমাণ লিখুন!");
-            return;
-        }
-
-        let appData = getAppData();
-        const memberIndex = appData.members.findIndex(m => m.id === activeMemberId);
-
-        if (memberIndex !== -1) {
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
-            const timeStr = now.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
-
-            const newHistoryEntry = {
-                id: Date.now(),
-                amount: amount,
-                dateTime: `${dateStr} | ${timeStr}`
-            };
-
-            appData.members[memberIndex].history.push(newHistoryEntry);
-            saveAppData(appData);
-
-            amountInput.value = '';
-            renderMemberDetail();
-            alert("টাকা সফলভাবে জমা ও আপডেট করা হয়েছে!");
-        }
-    }
-
-    function toggleRGB(enabled) {
-        let appData = getAppData();
-        appData.rgbActive = enabled;
-        saveAppData(appData);
-
-        const card = document.getElementById('mainCard');
-        if(enabled) {
-            card.classList.add('rgb-active');
+        if (bestMatch) {
+          // গতিবেগ (velocity) আপডেট করে রাখা যাতে কভারে গেলে সে ওই দিকেই মুভ করে
+          if (dt > 0.005) {
+            const instVx = (cx - bestMatch.cx) / dt;
+            const instVy = (cy - bestMatch.cy) / dt;
+            bestMatch.vx = bestMatch.vx * 0.65 + instVx * 0.35;
+            bestMatch.vy = bestMatch.vy * 0.65 + instVy * 0.35;
+          }
+          bestMatch.x = x;
+          bestMatch.y = y;
+          bestMatch.w = w;
+          bestMatch.h = h;
+          bestMatch.cx = cx;
+          bestMatch.cy = cy;
+          bestMatch.lastSeen = now;
+          bestMatch.matched = true;
+          bestMatch.inCover = false;
         } else {
-            card.classList.remove('rgb-active');
+          trackers.push({
+            id: nextTrackId++,
+            x, y, w, h, cx, cy,
+            vx: 0, vy: 0,
+            lastSeen: now,
+            matched: true,
+            inCover: false
+          });
         }
+      });
+
+      // যেগুলো এখন দেখা যাচ্ছে না (গাছ বা দেওয়ালের কভারে গেছে) সেগুলোর পজিশন অনুমান করা এবং সময় শেষ হলে রিমুভ করা
+      const activeTrackers = [];
+      trackers.forEach(t => {
+        if (t.matched) {
+          activeTrackers.push(t);
+        } else {
+          const timeHidden = now - t.lastSeen;
+          if (timeHidden <= ghostDurationMs) {
+            t.inCover = true;
+            // হালকা ড্যাম্পিং সহ শেষ গতির দিকে অনুমানিত মুভমেন্ট
+            t.vx *= 0.96;
+            t.vy *= 0.96;
+            t.x += t.vx * dt;
+            t.y += t.vy * dt;
+            t.cx = t.x + t.w / 2;
+            t.cy = t.y + t.h / 2;
+            activeTrackers.push(t);
+          }
+          // সময় পার হয়ে গেলে আর push করা হবে না (অটো রিমুভ হয়ে যাবে)
+        }
+      });
+      trackers = activeTrackers;
+
+      // RGB কালার আপডেট
+      hue = (hue + 4) % 360;
+      const boxCol = isRGB ? `hsl(${hue}, 100%, 55%)` : boxColorInput.value;
+      const lineCol = isRGB ? `hsl(${(hue + 110) % 360}, 100%, 55%)` : lineColorInput.value;
+      const textCol = isRGB ? `hsl(${(hue + 220) % 360}, 100%, 60%)` : textColorInput.value;
+      const camCol = isRGB ? `hsl(${(hue + 60) % 360}, 100%, 50%)` : camColorInput.value;
+
+      cameraBox.style.borderColor = lineCol;
+      cameraBox.style.boxShadow = `0 0 22px ${lineCol}55`;
+      mainEntranceHud.style.borderColor = lineCol;
+      mainEntranceHud.style.color = lineCol;
+      sideCounterHud.style.borderLeftColor = lineCol;
+      camTint.style.background = camCol;
+
+      let liveCount = 0;
+      let coverCount = 0;
+
+      const originX = canvas.width / 2;
+      const originY = 0;
+
+      trackers.forEach(t => {
+        const headX = t.x + t.w / 2;
+        const headY = t.y;
+        const distance = estimateDistance(t.h, canvas.height);
+
+        if (!t.inCover) {
+          liveCount++;
+
+          // ১. মেইন এন্ট্রেন্স থেকে রশি
+          ctx.beginPath();
+          ctx.moveTo(originX, originY);
+          ctx.lineTo(headX, headY);
+          ctx.strokeStyle = lineCol;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          // ২. মাথার ওপর ডট
+          ctx.beginPath();
+          ctx.arc(headX, headY, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = lineCol;
+          ctx.fill();
+
+          // ৩. চারকোনা বক্স
+          ctx.strokeStyle = boxCol;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(t.x, t.y, t.w, t.h);
+
+          // ৪. দূরত্ব লেখা
+          ctx.fillStyle = textCol;
+          ctx.font = 'bold 16px Arial';
+          ctx.shadowColor = '#000000';
+          ctx.shadowBlur = 4;
+          ctx.fillText(`MAN • ${distance}m`, t.x, t.y > 24 ? t.y - 8 : t.y + 20);
+          ctx.shadowBlur = 0;
+        } else {
+          coverCount++;
+          const remainingMs = Math.max(0, ghostDurationMs - (now - t.lastSeen));
+          const remainingSec = (remainingMs / 1000).toFixed(1);
+          const alpha = Math.max(0.18, remainingMs / ghostDurationMs);
+
+          // ১. কভারে থাকা টার্গেটের জন্য নীল রশি
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(originX, originY);
+          ctx.lineTo(headX, headY);
+          ctx.strokeStyle = `rgba(0, 195, 255, ${alpha})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+
+          // ২. নীল হিউম্যান বডি (Wallhack / Ghost Blue Silhouette)
+          drawBlueHumanSilhouette(ctx, t.x, t.y, t.w, t.h, alpha);
+
+          // ৩. COVER লেখা ও অবশিষ্ট সময়
+          ctx.fillStyle = `rgba(56, 224, 255, ${Math.min(1, alpha + 0.25)})`;
+          ctx.font = 'bold 14px Arial';
+          ctx.shadowColor = '#000000';
+          ctx.shadowBlur = 4;
+          ctx.fillText(`COVER • ${remainingSec}s`, t.x, t.y > 22 ? t.y - 8 : t.y + 18);
+          ctx.shadowBlur = 0;
+        }
+      });
+
+      entrancePeopleEl.innerText = liveCount + coverCount;
+      pCountEl.innerText = liveCount;
+      gCountEl.innerText = coverCount;
+
+      requestAnimationFrame(detectFrame);
     }
 
-    function setThemeColor(color) {
-        let appData = getAppData();
-        appdataTheme = color;
-        appData.themeColor = color;
-        saveAppData(appData);
-
-        document.documentElement.style.setProperty('--theme-color', color);
-    }
-
-    function loadSettings() {
-        let appData = getAppData();
-        
-        document.getElementById('rgbToggle').checked = appData.rgbActive;
-        toggleRGB(appData.rgbActive);
-        setThemeColor(appData.themeColor || '#a800ff');
-        document.getElementById('displayAppTitle').innerText = appData.appTitle;
-        document.getElementById('pageBrowserTitle').innerText = appData.appTitle;
-        applySocialLinks();
-    }
-</script>
-
+    loadModel();
+  </script>
 </body>
 </html>
