@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Free Fire Real Life - Ghost Cover Tracker</title>
+  <title>Free Fire Real Life - Pro HUD Tracker</title>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection"></script>
   <style>
     * {
       margin: 0;
@@ -24,14 +25,14 @@
       align-items: center;
       justify-content: space-between;
       padding: 10px;
-      gap: 10px;
+      gap: 9px;
       overflow-x: hidden;
     }
 
     /* টপ হেডার */
     #top-header {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -55,18 +56,18 @@
       font-weight: 700;
       padding: 3px 8px;
       border-radius: 999px;
-      background: rgba(0, 153, 255, 0.16);
-      border: 1px solid rgba(0, 170, 255, 0.5);
-      color: #38bdf8;
+      background: rgba(255, 50, 50, 0.16);
+      border: 1px solid rgba(255, 70, 70, 0.55);
+      color: #ff6b6b;
     }
 
     /* প্লে-এরিয়া */
     #stage-area {
       position: relative;
       width: 100%;
-      max-width: 420px;
-      height: 52vh;
-      min-height: 295px;
+      max-width: 440px;
+      height: 46vh;
+      min-height: 250px;
       background: rgba(9, 11, 20, 0.85);
       border: 1px dashed rgba(255, 255, 255, 0.16);
       border-radius: 16px;
@@ -77,15 +78,45 @@
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 74%;
-      height: 84%;
+      width: 76%;
+      height: 86%;
       transform: translate(-50%, -50%);
       background: #000;
-      border-radius: 14px;
+      border-radius: 12px;
       overflow: hidden;
       border: 2.5px solid #00ffcc;
       box-shadow: 0 0 22px rgba(0, 255, 204, 0.35);
       transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    #camera-box.is-fullscreen {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      transform: none !important;
+      border-radius: 0 !important;
+      border-width: 2px !important;
+      z-index: 9999 !important;
+    }
+
+    #cam-rotator {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform-origin: center center;
+      transition: transform 0.18s ease-out;
+    }
+
+    #zoom-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform-origin: center center;
+      transition: transform 0.12s ease-out;
     }
 
     video, canvas {
@@ -106,57 +137,61 @@
       z-index: 4;
     }
 
-    /* ক্যামেরার ভেতরে উপরে: মেইন এন্ট্রেন্স */
-    #main-entrance-hud {
+    /* একদম উপরের চারকোনা বক্স প্লেট */
+    #top-count-plate {
       position: absolute;
       top: 0;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(5, 7, 14, 0.88);
-      border: 1.5px solid #00ffcc;
+      background: rgba(5, 7, 14, 0.92);
+      border: 2px solid #00ffcc;
       border-top: none;
-      border-radius: 0 0 12px 12px;
-      padding: 3px 11px;
-      font-size: 10px;
+      border-radius: 0;
+      padding: 5px 16px;
+      font-size: 11px;
       font-weight: 900;
-      letter-spacing: 0.7px;
+      letter-spacing: 0.8px;
       color: #00ffcc;
-      z-index: 9;
+      z-index: 10;
       white-space: nowrap;
       text-align: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
     }
 
-    /* ক্যামেরার ভেতরে ডান সাইডে: লাইভ মানুষ ও কভার/গোস্ট কাউন্টার */
-    #side-counter-hud {
+    #rec-badge {
+      display: none;
       position: absolute;
-      top: 34px;
-      right: 6px;
-      background: rgba(5, 7, 14, 0.82);
-      border-left: 2.5px solid #00ffcc;
+      top: 8px;
+      left: 8px;
+      background: rgba(220, 20, 40, 0.9);
+      color: #fff;
+      border: 1px solid #ff8888;
       border-radius: 6px;
-      padding: 5px 7px;
+      padding: 3px 8px;
       font-size: 10px;
-      font-weight: 800;
-      line-height: 1.45;
-      color: #ffffff;
-      z-index: 9;
-      text-align: left;
-      pointer-events: none;
+      font-weight: 900;
+      z-index: 12;
+      letter-spacing: 0.6px;
     }
 
-    #side-counter-hud .man-line {
+    #cam-fs-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(5, 7, 14, 0.82);
       color: #00ffcc;
+      border: 1.5px solid #00ffcc;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      z-index: 12;
+      cursor: pointer;
     }
 
-    #side-counter-hud .ghost-line {
-      color: #38bdf8;
-    }
-
-    /* ক্যামেরার ভেতরে নিচে: FREE FIRE REAL LIFE ব্যাজ */
     #cam-bottom-ff {
       position: absolute;
-      bottom: 8px;
+      bottom: 10px;
       left: 50%;
       transform: translateX(-50%) skewX(-8deg);
       font-weight: 900;
@@ -194,11 +229,11 @@
     /* নিচের কন্ট্রোল প্যানেল */
     #pro-panel {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       background: rgba(15, 18, 30, 0.95);
       border: 1.5px solid #28304a;
       border-radius: 16px;
-      padding: 10px 12px;
+      padding: 9px 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -222,8 +257,33 @@
 
     input[type="range"] {
       flex: 1;
-      accent-color: #00aaff;
+      accent-color: #00ffcc;
       cursor: pointer;
+    }
+
+    /* জুম কন্ট্রোল বাটন (MIN / MID CENTER / MAX) */
+    .zoom-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .zoom-preset-btn {
+      background: #1a2035;
+      color: #00ffcc;
+      border: 1px solid #334069;
+      border-radius: 7px;
+      padding: 6px 4px;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .zoom-preset-btn:active {
+      background: #00ffcc;
+      color: #05070c;
     }
 
     .pos-grid {
@@ -249,30 +309,34 @@
       color: #05070c;
     }
 
-    .color-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+    .color-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      gap: 8px;
     }
 
-    .color-card {
-      background: #141828;
-      border: 1px solid #262e49;
-      border-radius: 8px;
-      padding: 5px 4px;
+    .square-color-box {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
-      font-size: 10px;
-      color: #c5cde3;
+      gap: 4px;
     }
 
-    input[type="color"] {
-      width: 100%;
-      height: 22px;
-      border: none;
-      background: transparent;
+    .square-color-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #d4dcf2;
+      text-align: center;
+    }
+
+    .square-color-box input[type="color"] {
+      width: 34px;
+      height: 34px;
+      padding: 2px;
+      border: 1.5px solid #38436b;
+      border-radius: 4px;
+      background: #121624;
       cursor: pointer;
     }
 
@@ -300,6 +364,12 @@
       border-color: #ffffff;
       text-shadow: 0 1px 3px #000;
     }
+
+    .action-btn.recording {
+      background: #dc1428;
+      color: #ffffff;
+      border-color: #ff9999;
+    }
   </style>
 </head>
 <body>
@@ -307,49 +377,55 @@
   <!-- টপ হেডার -->
   <div id="top-header">
     <div class="app-title">PRO HUD CAMERA</div>
-    <div class="status-pill">COVER BLUE PREDICTION</div>
+    <div class="status-pill">ZOOM + SKELETON + CAM ROTATE</div>
   </div>
 
   <!-- মাঝখানের প্লে-এরিয়া -->
   <div id="stage-area">
     <div id="camera-box">
-      <div id="main-entrance-hud">MAIN ENTRANCE • <span id="entrancePeople">0</span> জন</div>
-
-      <div id="side-counter-hud">
-        <div class="man-line">মানুষ: <span id="pCount">0</span></div>
-        <div class="ghost-line">কভারে: <span id="gCount">0</span></div>
-      </div>
-
+      <div id="top-count-plate">মানুষ: <span id="pCount">0</span></div>
+      <div id="rec-badge">● REC</div>
+      <button id="cam-fs-btn" onclick="toggleFullscreen()">⛶ ফুল স্ক্রিন</button>
       <div id="cam-bottom-ff">FREE FIRE REAL LIFE</div>
 
-      <div id="cam-tint"></div>
-      <div id="loading">AI মডেল লোড হচ্ছে...<br><small>কভার ব্লু ট্র্যাকিং রেডি হচ্ছে</small></div>
-      <video id="webcam" autoplay playsinline muted></video>
-      <canvas id="canvas"></canvas>
+      <div id="cam-rotator">
+        <div id="zoom-layer">
+          <video id="webcam" autoplay playsinline muted></video>
+          <canvas id="canvas"></canvas>
+          <div id="cam-tint"></div>
+        </div>
+      </div>
+
+      <div id="loading">AI ও স্কেলেটন মডেল লোড হচ্ছে...<br><small>অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন</small></div>
     </div>
   </div>
 
   <!-- নিচের কন্ট্রোল প্যানেল -->
   <div id="pro-panel">
+    <!-- ক্যামেরা জুম কন্ট্রোল (MIN / MID CENTER / MAX + Slider) -->
+    <div>
+      <div class="section-title">
+        <span>ক্যামেরা জুম (মাইনাস ← মিডিল → হাইয়েস্ট)</span>
+        <span id="zoomVal">1.0x</span>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="zoomSlider" min="0.35" max="6" step="0.05" value="1.0" oninput="setZoomLevel(this.value)">
+      </div>
+      <div class="zoom-btn-grid">
+        <button class="zoom-preset-btn" onclick="setZoomLevel(0.35)">🔍- হাইয়েস্ট মাইনাস</button>
+        <button class="zoom-preset-btn" onclick="setZoomLevel(1.0)">◎ মিডিল সেন্টার</button>
+        <button class="zoom-preset-btn" onclick="setZoomLevel(6.0)">🔍+ হাইয়েস্ট জুম</button>
+      </div>
+    </div>
+
     <!-- ক্যামেরা সাইজ -->
     <div>
       <div class="section-title">
         <span>ক্যামেরা সাইজ</span>
-        <span id="sizeVal">74%</span>
+        <span id="sizeVal">76%</span>
       </div>
       <div class="slider-row">
-        <input type="range" id="sizeSlider" min="35" max="100" value="74" oninput="updateSize(this.value)">
-      </div>
-    </div>
-
-    <!-- কভার গোস্ট টাইমার (কত সেকেন্ড নীল বডি থাকবে) -->
-    <div>
-      <div class="section-title">
-        <span>কভার ব্লু বডি থাকার সময়</span>
-        <span id="ghostTimeVal">4.5s</span>
-      </div>
-      <div class="slider-row">
-        <input type="range" id="ghostTimeSlider" min="1.5" max="10" step="0.5" value="4.5" oninput="updateGhostTime(this.value)">
+        <input type="range" id="sizeSlider" min="35" max="100" value="76" oninput="updateSize(this.value)">
       </div>
     </div>
 
@@ -368,30 +444,41 @@
       </div>
     </div>
 
-    <!-- কালার কাস্টমাইজেশন -->
-    <div class="color-grid">
-      <div class="color-card">
-        <label for="boxColor">বক্স</label>
+    <!-- ওপরে নাম সহ ছোট চারকোনা কালার বক্স -->
+    <div class="color-row">
+      <div class="square-color-box">
+        <label class="square-color-label" for="boxColor">বক্স</label>
         <input type="color" id="boxColor" value="#ffffff">
       </div>
-      <div class="color-card">
-        <label for="lineColor">রশি</label>
+      <div class="square-color-box">
+        <label class="square-color-label" for="lineColor">রশি</label>
         <input type="color" id="lineColor" value="#00ffcc">
       </div>
-      <div class="color-card">
-        <label for="textColor">টেক্সট</label>
+      <div class="square-color-box">
+        <label class="square-color-label" for="skelColor">স্কেলেটন</label>
+        <input type="color" id="skelColor" value="#ff1e1e">
+      </div>
+      <div class="square-color-box">
+        <label class="square-color-label" for="textColor">টেক্সট</label>
         <input type="color" id="textColor" value="#ffcc00">
       </div>
-      <div class="color-card">
-        <label for="camColor">ক্যামেরা</label>
+      <div class="square-color-box">
+        <label class="square-color-label" for="camColor">ক্যামেরা</label>
         <input type="color" id="camColor" value="#00aaff" oninput="updateCamTint()">
       </div>
     </div>
 
-    <!-- মোড বাটন -->
+    <!-- ফটো ও ভিডিও বাটন -->
     <div class="action-row">
-      <button class="action-btn" id="rgbBtn" onclick="toggleRGB()">🌈 RGB সিস্টেম: OFF</button>
+      <button class="action-btn" onclick="capturePhoto()">📸 ফটো</button>
+      <button class="action-btn" id="videoBtn" onclick="toggleVideoRecording()">🎥 ভিডিও</button>
       <button class="action-btn" onclick="switchCamera()">🔄 ক্যামেরা</button>
+    </div>
+
+    <!-- RGB ও ফুল স্ক্রিন বাটন -->
+    <div class="action-row">
+      <button class="action-btn" id="rgbBtn" onclick="toggleRGB()">🌈 RGB: OFF</button>
+      <button class="action-btn" id="panelFsBtn" onclick="toggleFullscreen()">⛶ ফুল স্ক্রিন</button>
     </div>
   </div>
 
@@ -401,41 +488,89 @@
     const ctx = canvas.getContext('2d');
 
     const cameraBox = document.getElementById('camera-box');
+    const camRotator = document.getElementById('cam-rotator');
+    const zoomLayer = document.getElementById('zoom-layer');
     const camTint = document.getElementById('cam-tint');
-    const mainEntranceHud = document.getElementById('main-entrance-hud');
-    const sideCounterHud = document.getElementById('side-counter-hud');
+    const topCountPlate = document.getElementById('top-count-plate');
+    const recBadge = document.getElementById('rec-badge');
+    const camFsBtn = document.getElementById('cam-fs-btn');
+    const panelFsBtn = document.getElementById('panelFsBtn');
+    const videoBtn = document.getElementById('videoBtn');
     const loadingDiv = document.getElementById('loading');
 
-    const entrancePeopleEl = document.getElementById('entrancePeople');
     const pCountEl = document.getElementById('pCount');
-    const gCountEl = document.getElementById('gCount');
     const sizeValEl = document.getElementById('sizeVal');
-    const ghostTimeValEl = document.getElementById('ghostTimeVal');
+    const zoomValEl = document.getElementById('zoomVal');
+    const zoomSlider = document.getElementById('zoomSlider');
     const posLabelEl = document.getElementById('posLabel');
 
     const boxColorInput = document.getElementById('boxColor');
     const lineColorInput = document.getElementById('lineColor');
+    const skelColorInput = document.getElementById('skelColor');
     const textColorInput = document.getElementById('textColor');
     const camColorInput = document.getElementById('camColor');
     const rgbBtn = document.getElementById('rgbBtn');
 
-    let model = null;
+    let objectModel = null;
+    let poseDetector = null;
     let stream = null;
     let currentFacingMode = 'environment';
     let isRGB = false;
+    let isFullscreen = false;
     let hue = 0;
 
-    let camSizePercent = 74;
+    let camSizePercent = 76;
     let posXPercent = 50;
     let posYPercent = 50;
-    let ghostDurationMs = 4500; // কভারে যাওয়ার পর যত মিলিসেকেন্ড ব্লু বডি থাকবে
+    let currentCamAngle = 0;
+    let currentZoom = 1.0;
 
-    // ট্র্যাকার লিস্ট (প্রত্যেক মানুষের পজিশন, গতি ও কভার স্ট্যাটাস মনে রাখার জন্য)
-    let trackers = [];
-    let nextTrackId = 1;
-    let lastFrameTime = performance.now();
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let compositeCanvas = null;
+    let compositeCtx = null;
+    let compositeLoopId = null;
+
+    const SKELETON_PAIRS = [
+      ['left_shoulder', 'right_shoulder'],
+      ['left_shoulder', 'left_elbow'],
+      ['left_elbow', 'left_wrist'],
+      ['right_shoulder', 'right_elbow'],
+      ['right_elbow', 'right_wrist'],
+      ['left_shoulder', 'left_hip'],
+      ['right_shoulder', 'right_hip'],
+      ['left_hip', 'right_hip'],
+      ['left_hip', 'left_knee'],
+      ['left_knee', 'left_ankle'],
+      ['right_hip', 'right_knee'],
+      ['right_knee', 'right_ankle']
+    ];
+
+    async function setZoomLevel(val) {
+      const z = Math.max(0.35, Math.min(6.0, Number(val)));
+      currentZoom = z;
+      zoomSlider.value = z;
+      zoomValEl.innerText = `${z.toFixed(2).replace(/\.00$/, '.0')}x`;
+      zoomLayer.style.transform = `scale(${z})`;
+
+      // ডিভাইস হার্ডওয়্যার জুম সাপোর্ট করলে সেটিও প্রয়োগ করা
+      if (stream) {
+        const videoTrack = stream.getVideoTracks()[0];
+        if (videoTrack && videoTrack.getCapabilities) {
+          const caps = videoTrack.getCapabilities();
+          if (caps.zoom) {
+            const hwZoom = Math.max(caps.zoom.min, Math.min(caps.zoom.max, z));
+            try {
+              await videoTrack.applyConstraints({ advanced: [{ zoom: hwZoom }] });
+            } catch (_) {}
+          }
+        }
+      }
+    }
 
     function applyBoxTransform() {
+      if (isFullscreen) return;
       cameraBox.style.width = `${camSizePercent}%`;
       cameraBox.style.height = `${Math.min(96, Math.round(camSizePercent * 1.12))}%`;
       cameraBox.style.left = `${posXPercent}%`;
@@ -447,11 +582,7 @@
       camSizePercent = Number(val);
       sizeValEl.innerText = `${camSizePercent}%`;
       applyBoxTransform();
-    }
-
-    function updateGhostTime(val) {
-      ghostDurationMs = Number(val) * 1000;
-      ghostTimeValEl.innerText = `${Number(val).toFixed(1)}s`;
+      syncCanvasSize();
     }
 
     function setPosition(dir) {
@@ -475,6 +606,27 @@
       applyBoxTransform();
     }
 
+    function toggleFullscreen() {
+      isFullscreen = !isFullscreen;
+      cameraBox.classList.toggle('is-fullscreen', isFullscreen);
+
+      if (isFullscreen) {
+        camFsBtn.innerText = '✕ নরমাল';
+        panelFsBtn.innerText = '✕ নরমাল';
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else {
+        camFsBtn.innerText = '⛶ ফুল স্ক্রিন';
+        panelFsBtn.innerText = '⛶ ফুল স্ক্রিন';
+        applyBoxTransform();
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+      setTimeout(syncCanvasSize, 120);
+    }
+
     function updateCamTint() {
       if (!isRGB) {
         camTint.style.background = camColorInput.value;
@@ -483,10 +635,222 @@
 
     function toggleRGB() {
       isRGB = !isRGB;
-      rgbBtn.innerText = isRGB ? "🌈 RGB সিস্টেম: ON" : "🌈 RGB সিস্টেম: OFF";
+      rgbBtn.innerText = isRGB ? "🌈 RGB: ON" : "🌈 RGB: OFF";
       rgbBtn.classList.toggle('rgb-on', isRGB);
       if (!isRGB) {
         updateCamTint();
+      }
+    }
+
+    function applyCameraAngleRotation(angleDeg) {
+      const normalized = ((angleDeg % 360) + 360) % 360;
+      currentCamAngle = normalized;
+      const isSideTilt = normalized === 90 || normalized === 270;
+      const scale = isSideTilt ? 0.78 : 1;
+      camRotator.style.transform = `rotate(${normalized}deg) scale(${scale})`;
+      syncCanvasSize();
+    }
+
+    function updateOrientationAngle() {
+      if (screen.orientation && typeof screen.orientation.angle === 'number') {
+        applyCameraAngleRotation(screen.orientation.angle);
+      } else if (typeof window.orientation === 'number') {
+        applyCameraAngleRotation(window.orientation);
+      }
+    }
+
+    if (screen.orientation && screen.orientation.addEventListener) {
+      screen.orientation.addEventListener('change', updateOrientationAngle);
+    }
+
+    window.addEventListener('deviceorientation', (event) => {
+      if (screen.orientation && typeof screen.orientation.angle === 'number' && screen.orientation.angle !== 0) {
+        return;
+      }
+      if (typeof event.gamma === 'number' && Math.abs(event.beta || 0) < 65) {
+        if (event.gamma > 55) {
+          applyCameraAngleRotation(90);
+        } else if (event.gamma < -55) {
+          applyCameraAngleRotation(270);
+        } else if (Math.abs(event.gamma) < 25) {
+          applyCameraAngleRotation(0);
+        }
+      }
+    });
+
+    function syncCanvasSize() {
+      const rect = zoomLayer.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvas.width = Math.round(rect.width);
+        canvas.height = Math.round(rect.height);
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      setTimeout(syncCanvasSize, 100);
+    });
+
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        updateOrientationAngle();
+        syncCanvasSize();
+      }, 220);
+    });
+
+    // ভিডিও কোঅর্ডিনেটকে ডিসপ্লে ক্যানভাসে ম্যাপ করা (object-fit: cover + জুম স্কেল অনুযায়ী)
+    function mapPointToCanvas(px, py) {
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const cw = canvas.width;
+      const ch = canvas.height;
+      if (!vw || !vh || !cw || !ch) return [px, py];
+
+      const videoRatio = vw / vh;
+      const canvasRatio = cw / ch;
+      let scale = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      if (videoRatio > canvasRatio) {
+        scale = ch / vh;
+        offsetX = (cw - vw * scale) / 2;
+      } else {
+        scale = cw / vw;
+        offsetY = (ch - vh * scale) / 2;
+      }
+
+      const baseX = px * scale + offsetX;
+      const baseY = py * scale + offsetY;
+
+      // zoom-layer এর কেন্দ্র (cw/2, ch/2) থেকে জুম স্কেল অনুযায়ী পজিশন ঠিক রাখা
+      const zoomedX = (baseX - cw / 2) * currentZoom + cw / 2;
+      const zoomedY = (baseY - ch / 2) * currentZoom + ch / 2;
+      return [zoomedX, zoomedY];
+    }
+
+    function mapBboxToCanvas(bbox) {
+      const [x, y, w, h] = bbox;
+      const [nx, ny] = mapPointToCanvas(x, y);
+      const [nx2, ny2] = mapPointToCanvas(x + w, y + h);
+      return [nx, ny, nx2 - nx, ny2 - ny];
+    }
+
+    function capturePhoto() {
+      if (!video.videoWidth || !canvas.width) return;
+
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = canvas.width;
+      snapCanvas.height = canvas.height;
+      const sctx = snapCanvas.getContext('2d');
+
+      sctx.save();
+      sctx.translate(snapCanvas.width / 2, snapCanvas.height / 2);
+      sctx.scale(currentZoom, currentZoom);
+      sctx.translate(-snapCanvas.width / 2, -snapCanvas.height / 2);
+      sctx.drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+      sctx.restore();
+
+      sctx.drawImage(canvas, 0, 0, snapCanvas.width, snapCanvas.height);
+
+      const link = document.createElement('a');
+      link.download = `ff_real_life_photo_${Date.now()}.png`;
+      link.href = snapCanvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function toggleVideoRecording() {
+      if (!isRecording) {
+        startVideoRecording();
+      } else {
+        stopVideoRecording();
+      }
+    }
+
+    function startCompositeStream() {
+      compositeCanvas = document.createElement('canvas');
+      compositeCanvas.width = Math.max(360, canvas.width || 640);
+      compositeCanvas.height = Math.max(480, canvas.height || 480);
+      compositeCtx = compositeCanvas.getContext('2d');
+
+      function drawCompositeFrame() {
+        if (!isRecording || !compositeCtx) return;
+        compositeCtx.save();
+        compositeCtx.translate(compositeCanvas.width / 2, compositeCanvas.height / 2);
+        compositeCtx.scale(currentZoom, currentZoom);
+        compositeCtx.translate(-compositeCanvas.width / 2, -compositeCanvas.height / 2);
+        compositeCtx.drawImage(video, 0, 0, compositeCanvas.width, compositeCanvas.height);
+        compositeCtx.restore();
+
+        compositeCtx.drawImage(canvas, 0, 0, compositeCanvas.width, compositeCanvas.height);
+        compositeLoopId = requestAnimationFrame(drawCompositeFrame);
+      }
+
+      drawCompositeFrame();
+      return compositeCanvas.captureStream(25);
+    }
+
+    function startVideoRecording() {
+      if (!video.srcObject) return;
+      recordedChunks = [];
+
+      const recStream = startCompositeStream();
+      const mimeTypes = [
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm',
+        'video/mp4'
+      ];
+      let options = {};
+      for (const type of mimeTypes) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(type)) {
+          options = { mimeType: type };
+          break;
+        }
+      }
+
+      try {
+        mediaRecorder = new MediaRecorder(recStream, options);
+      } catch (e) {
+        alert("এই ব্রাউজারে ভিডিও রেকর্ডিং সাপোর্ট করছে না। Chrome ব্যবহার করুন।");
+        return;
+      }
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          recordedChunks.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = () => {
+        if (compositeLoopId) cancelAnimationFrame(compositeLoopId);
+        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+        const ext = (mediaRecorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = `ff_real_life_video_${Date.now()}.${ext}`;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+      };
+
+      mediaRecorder.start(200);
+      isRecording = true;
+      recBadge.style.display = 'block';
+      videoBtn.innerText = '⏹ সেভ ভিডিও';
+      videoBtn.classList.add('recording');
+    }
+
+    function stopVideoRecording() {
+      isRecording = false;
+      recBadge.style.display = 'none';
+      videoBtn.innerText = '🎥 ভিডিও';
+      videoBtn.classList.remove('recording');
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
       }
     }
 
@@ -501,9 +865,9 @@
         });
         video.srcObject = stream;
         video.onloadedmetadata = () => {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          lastFrameTime = performance.now();
+          updateOrientationAngle();
+          syncCanvasSize();
+          setZoomLevel(currentZoom);
           detectFrame();
         };
       } catch (err) {
@@ -513,12 +877,16 @@
 
     function switchCamera() {
       currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
-      trackers = [];
       startCamera();
     }
 
-    async function loadModel() {
-      model = await cocoSsd.load();
+    async function loadModels() {
+      await tf.ready();
+      objectModel = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      poseDetector = await poseDetection.createDetector(
+        poseDetection.SupportedModels.MoveNet,
+        { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING }
+      );
       loadingDiv.style.display = 'none';
       applyBoxTransform();
       updateCamTint();
@@ -531,252 +899,145 @@
       return dist > 25 ? "25+" : dist.toFixed(1);
     }
 
-    // কভারে থাকা মানুষের নীল (Blue Chams / Wallhack) হিউম্যান সিলুয়েট আঁকার ফাংশন
-    function drawBlueHumanSilhouette(ctx, x, y, w, h, alpha) {
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      const cx = x + w / 2;
+    function drawBodySkeleton(poses, skelCol) {
+      if (!poses || poses.length === 0) return;
 
-      const headRadius = Math.min(w, h) * 0.14;
-      const headY = y + headRadius * 1.15;
-      const torsoTop = headY + headRadius * 0.9;
-      const torsoBottom = y + h * 0.62;
-      const torsoW = w * 0.42;
+      poses.forEach(pose => {
+        if (!pose.keypoints) return;
 
-      // নীল নিয়ন গ্লো
-      ctx.fillStyle = "rgba(0, 165, 255, 0.42)";
-      ctx.strokeStyle = "rgba(56, 224, 255, 0.95)";
-      ctx.shadowColor = "#0099ff";
-      ctx.shadowBlur = 16;
-      ctx.lineWidth = 2;
-
-      // মাথা
-      ctx.beginPath();
-      ctx.arc(cx, headY, headRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // বুক / ধড়
-      ctx.beginPath();
-      ctx.roundRect(cx - torsoW / 2, torsoTop, torsoW, torsoBottom - torsoTop, 8);
-      ctx.fill();
-      ctx.stroke();
-
-      // হাত (বাম ও ডান)
-      const armW = torsoW * 0.3;
-      const armH = (torsoBottom - torsoTop) * 0.95;
-      ctx.beginPath();
-      ctx.roundRect(cx - torsoW / 2 - armW - 3, torsoTop + 3, armW, armH, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.roundRect(cx + torsoW / 2 + 3, torsoTop + 3, armW, armH, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      // পা (বাম ও ডান)
-      const legW = torsoW * 0.38;
-      const legH = y + h - torsoBottom;
-      ctx.beginPath();
-      ctx.roundRect(cx - torsoW / 2 + 2, torsoBottom + 2, legW, legH - 2, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.roundRect(cx + torsoW / 2 - legW - 2, torsoBottom + 2, legW, legH - 2, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      // ড্যাশড কভার বক্স
-      ctx.shadowBlur = 8;
-      ctx.setLineDash([7, 5]);
-      ctx.strokeStyle = "rgba(0, 200, 255, 0.9)";
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(x, y, w, h);
-      ctx.setLineDash([]);
-
-      ctx.restore();
-    }
-
-    async function detectFrame() {
-      if (!model) return;
-
-      const now = performance.now();
-      const dt = Math.min(0.12, (now - lastFrameTime) / 1000);
-      lastFrameTime = now;
-
-      const predictions = await model.detect(video);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // শুধুমাত্র মানুষ ('person') ডিটেক্ট করা হচ্ছে — বাইক রিমুভ করা হয়েছে
-      const detections = predictions.filter(p => p.class === 'person' && p.score > 0.44);
-
-      // আগের সব ট্র্যাকারকে প্রাথমিকভাবে un-matched ধরা
-      trackers.forEach(t => { t.matched = false; });
-
-      // নতুন ডিটেকশনের সাথে আগের ট্র্যাকার ম্যাচ করা
-      detections.forEach(det => {
-        const [x, y, w, h] = det.bbox;
-        const cx = x + w / 2;
-        const cy = y + h / 2;
-
-        let bestMatch = null;
-        let minDist = Math.max(canvas.width, canvas.height) * 0.25;
-
-        trackers.forEach(t => {
-          if (t.matched) return;
-          const dist = Math.hypot(t.cx - cx, t.cy - cy);
-          if (dist < minDist) {
-            minDist = dist;
-            bestMatch = t;
+        const kpMap = {};
+        pose.keypoints.forEach(kp => {
+          if (kp.score > 0.25) {
+            const [cx, cy] = mapPointToCanvas(kp.x, kp.y);
+            kpMap[kp.name] = { x: cx, y: cy, score: kp.score };
           }
         });
 
-        if (bestMatch) {
-          // গতিবেগ (velocity) আপডেট করে রাখা যাতে কভারে গেলে সে ওই দিকেই মুভ করে
-          if (dt > 0.005) {
-            const instVx = (cx - bestMatch.cx) / dt;
-            const instVy = (cy - bestMatch.cy) / dt;
-            bestMatch.vx = bestMatch.vx * 0.65 + instVx * 0.35;
-            bestMatch.vy = bestMatch.vy * 0.65 + instVy * 0.35;
-          }
-          bestMatch.x = x;
-          bestMatch.y = y;
-          bestMatch.w = w;
-          bestMatch.h = h;
-          bestMatch.cx = cx;
-          bestMatch.cy = cy;
-          bestMatch.lastSeen = now;
-          bestMatch.matched = true;
-          bestMatch.inCover = false;
-        } else {
-          trackers.push({
-            id: nextTrackId++,
-            x, y, w, h, cx, cy,
-            vx: 0, vy: 0,
-            lastSeen: now,
-            matched: true,
-            inCover: false
-          });
+        let thicknessScale = 1;
+        if (kpMap.left_shoulder && kpMap.right_shoulder) {
+          const shoulderDist = Math.hypot(
+            kpMap.left_shoulder.x - kpMap.right_shoulder.x,
+            kpMap.left_shoulder.y - kpMap.right_shoulder.y
+          );
+          thicknessScale = Math.max(0.75, Math.min(1.65, shoulderDist / 85));
         }
-      });
 
-      // যেগুলো এখন দেখা যাচ্ছে না (গাছ বা দেওয়ালের কভারে গেছে) সেগুলোর পজিশন অনুমান করা এবং সময় শেষ হলে রিমুভ করা
-      const activeTrackers = [];
-      trackers.forEach(t => {
-        if (t.matched) {
-          activeTrackers.push(t);
-        } else {
-          const timeHidden = now - t.lastSeen;
-          if (timeHidden <= ghostDurationMs) {
-            t.inCover = true;
-            // হালকা ড্যাম্পিং সহ শেষ গতির দিকে অনুমানিত মুভমেন্ট
-            t.vx *= 0.96;
-            t.vy *= 0.96;
-            t.x += t.vx * dt;
-            t.y += t.vy * dt;
-            t.cx = t.x + t.w / 2;
-            t.cy = t.y + t.h / 2;
-            activeTrackers.push(t);
+        ctx.save();
+        ctx.strokeStyle = skelCol;
+        ctx.fillStyle = skelCol;
+        ctx.shadowColor = skelCol;
+        ctx.shadowBlur = 10;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        SKELETON_PAIRS.forEach(([aName, bName]) => {
+          const a = kpMap[aName];
+          const b = kpMap[bName];
+          if (a && b) {
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.lineWidth = Math.max(3, 4.5 * thicknessScale);
+            ctx.stroke();
           }
-          // সময় পার হয়ে গেলে আর push করা হবে না (অটো রিমুভ হয়ে যাবে)
-        }
-      });
-      trackers = activeTrackers;
+        });
 
-      // RGB কালার আপডেট
-      hue = (hue + 4) % 360;
-      const boxCol = isRGB ? `hsl(${hue}, 100%, 55%)` : boxColorInput.value;
-      const lineCol = isRGB ? `hsl(${(hue + 110) % 360}, 100%, 55%)` : lineColorInput.value;
-      const textCol = isRGB ? `hsl(${(hue + 220) % 360}, 100%, 60%)` : textColorInput.value;
-      const camCol = isRGB ? `hsl(${(hue + 60) % 360}, 100%, 50%)` : camColorInput.value;
-
-      cameraBox.style.borderColor = lineCol;
-      cameraBox.style.boxShadow = `0 0 22px ${lineCol}55`;
-      mainEntranceHud.style.borderColor = lineCol;
-      mainEntranceHud.style.color = lineCol;
-      sideCounterHud.style.borderLeftColor = lineCol;
-      camTint.style.background = camCol;
-
-      let liveCount = 0;
-      let coverCount = 0;
-
-      const originX = canvas.width / 2;
-      const originY = 0;
-
-      trackers.forEach(t => {
-        const headX = t.x + t.w / 2;
-        const headY = t.y;
-        const distance = estimateDistance(t.h, canvas.height);
-
-        if (!t.inCover) {
-          liveCount++;
-
-          // ১. মেইন এন্ট্রেন্স থেকে রশি
+        if (kpMap.nose && kpMap.left_shoulder && kpMap.right_shoulder) {
+          const midShoulderX = (kpMap.left_shoulder.x + kpMap.right_shoulder.x) / 2;
+          const midShoulderY = (kpMap.left_shoulder.y + kpMap.right_shoulder.y) / 2;
           ctx.beginPath();
-          ctx.moveTo(originX, originY);
-          ctx.lineTo(headX, headY);
-          ctx.strokeStyle = lineCol;
-          ctx.lineWidth = 2.5;
+          ctx.moveTo(midShoulderX, midShoulderY);
+          ctx.lineTo(kpMap.nose.x, kpMap.nose.y);
+          ctx.lineWidth = Math.max(3, 4 * thicknessScale);
           ctx.stroke();
 
-          // ২. মাথার ওপর ডট
           ctx.beginPath();
-          ctx.arc(headX, headY, 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = lineCol;
+          ctx.arc(kpMap.nose.x, kpMap.nose.y, Math.max(5, 7 * thicknessScale), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        Object.values(kpMap).forEach(pt => {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, Math.max(3.5, 5 * thicknessScale), 0, Math.PI * 2);
           ctx.fill();
+        });
 
-          // ৩. চারকোনা বক্স
-          ctx.strokeStyle = boxCol;
-          ctx.lineWidth = 3;
-          ctx.strokeRect(t.x, t.y, t.w, t.h);
-
-          // ৪. দূরত্ব লেখা
-          ctx.fillStyle = textCol;
-          ctx.font = 'bold 16px Arial';
-          ctx.shadowColor = '#000000';
-          ctx.shadowBlur = 4;
-          ctx.fillText(`MAN • ${distance}m`, t.x, t.y > 24 ? t.y - 8 : t.y + 20);
-          ctx.shadowBlur = 0;
-        } else {
-          coverCount++;
-          const remainingMs = Math.max(0, ghostDurationMs - (now - t.lastSeen));
-          const remainingSec = (remainingMs / 1000).toFixed(1);
-          const alpha = Math.max(0.18, remainingMs / ghostDurationMs);
-
-          // ১. কভারে থাকা টার্গেটের জন্য নীল রশি
-          ctx.save();
-          ctx.setLineDash([5, 5]);
-          ctx.beginPath();
-          ctx.moveTo(originX, originY);
-          ctx.lineTo(headX, headY);
-          ctx.strokeStyle = `rgba(0, 195, 255, ${alpha})`;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.restore();
-
-          // ২. নীল হিউম্যান বডি (Wallhack / Ghost Blue Silhouette)
-          drawBlueHumanSilhouette(ctx, t.x, t.y, t.w, t.h, alpha);
-
-          // ৩. COVER লেখা ও অবশিষ্ট সময়
-          ctx.fillStyle = `rgba(56, 224, 255, ${Math.min(1, alpha + 0.25)})`;
-          ctx.font = 'bold 14px Arial';
-          ctx.shadowColor = '#000000';
-          ctx.shadowBlur = 4;
-          ctx.fillText(`COVER • ${remainingSec}s`, t.x, t.y > 22 ? t.y - 8 : t.y + 18);
-          ctx.shadowBlur = 0;
-        }
+        ctx.restore();
       });
+    }
 
-      entrancePeopleEl.innerText = liveCount + coverCount;
-      pCountEl.innerText = liveCount;
-      gCountEl.innerText = coverCount;
+    async function detectFrame() {
+      if (!objectModel || !poseDetector) return;
+
+      if (video.readyState >= 2) {
+        const [predictions, poses] = await Promise.all([
+          objectModel.detect(video),
+          poseDetector.estimatePoses(video)
+        ]);
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        hue = (hue + 4) % 360;
+        const boxCol = isRGB ? `hsl(${hue}, 100%, 55%)` : boxColorInput.value;
+        const lineCol = isRGB ? `hsl(${(hue + 110) % 360}, 100%, 55%)` : lineColorInput.value;
+        const skelCol = isRGB ? `hsl(${(hue + 180) % 360}, 100%, 55%)` : skelColorInput.value;
+        const textCol = isRGB ? `hsl(${(hue + 240) % 360}, 100%, 60%)` : textColorInput.value;
+        const camCol = isRGB ? `hsl(${(hue + 60) % 360}, 100%, 50%)` : camColorInput.value;
+
+        cameraBox.style.borderColor = lineCol;
+        cameraBox.style.boxShadow = `0 0 22px ${lineCol}55`;
+        topCountPlate.style.borderColor = lineCol;
+        topCountPlate.style.color = lineCol;
+        camFsBtn.style.borderColor = lineCol;
+        camFsBtn.style.color = lineCol;
+        camTint.style.background = camCol;
+
+        let personCount = 0;
+        const originX = canvas.width / 2;
+        const originY = topCountPlate.offsetHeight || 22;
+
+        predictions.forEach(pred => {
+          if (pred.class === 'person' && pred.score > 0.44) {
+            personCount++;
+            const [x, y, w, h] = mapBboxToCanvas(pred.bbox);
+            const headX = x + w / 2;
+            const headY = y;
+            const distance = estimateDistance(h, canvas.height);
+
+            ctx.beginPath();
+            ctx.moveTo(originX, originY);
+            ctx.lineTo(headX, headY);
+            ctx.strokeStyle = lineCol;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(headX, headY, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = lineCol;
+            ctx.fill();
+
+            ctx.strokeStyle = boxCol;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x, y, w, h);
+
+            ctx.fillStyle = textCol;
+            ctx.font = 'bold 15px Arial';
+            ctx.shadowColor = '#000000';
+            ctx.shadowBlur = 4;
+            ctx.fillText(`MAN • ${distance}m`, x, y > 22 ? y - 7 : y + 18);
+            ctx.shadowBlur = 0;
+          }
+        });
+
+        drawBodySkeleton(poses, skelCol);
+
+        pCountEl.innerText = personCount;
+      }
 
       requestAnimationFrame(detectFrame);
     }
 
-    loadModel();
+    loadModels();
   </script>
 </body>
-</html>
+  </html>
